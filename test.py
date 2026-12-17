@@ -5,13 +5,13 @@ functions wired together in main().
 """
 
 import base64
-import json
-import pathlib
 import urllib.request
 from dataclasses import dataclass
 
 from openai import OpenAI
 from anthropic import Anthropic
+
+from openai_client import get_virtual_key
 
 
 # --------------------------------------------------------------------------- #
@@ -19,10 +19,6 @@ from anthropic import Anthropic
 # --------------------------------------------------------------------------- #
 @dataclass(frozen=True)
 class Config:
-    # Bifrost config holding governance.virtual_keys[0].value (the VIRTUAL key,
-    # NOT the sk-vllm- provider key). Resolved relative to this file.
-    config_path: pathlib.Path = pathlib.Path(__file__).parent / "bifrost" / "config.json"
-
     # Bifrost gateway. OpenAI- and Anthropic-format requests hit different paths.
     openai_base_url: str = "http://localhost:8080/openai"
     anthropic_base_url: str = "http://localhost:8080/anthropic"
@@ -68,12 +64,6 @@ class Config:
 # --------------------------------------------------------------------------- #
 # SETUP                                                                        #
 # --------------------------------------------------------------------------- #
-def load_virtual_key(config_path: pathlib.Path) -> str:
-    """Read governance.virtual_keys[0].value so it can't be mistyped or drift."""
-    cfg = json.loads(config_path.read_text())
-    return cfg["governance"]["virtual_keys"][0]["value"]
-
-
 def make_openai_client(base_url: str, vk: str) -> OpenAI:
     # Bifrost enforces auth via the x-bf-vk header.
     return OpenAI(base_url=base_url, api_key=vk)
@@ -146,7 +136,7 @@ def ask_openai_vision(
 # MAIN                                                                         #
 # --------------------------------------------------------------------------- #
 def main(cfg: Config = Config()) -> None:
-    vk = load_virtual_key(cfg.config_path)
+    vk = get_virtual_key()
     openai_client = make_openai_client(cfg.openai_base_url, vk)
     anthropic_client = make_anthropic_client(cfg.anthropic_base_url, vk)
     oa_answer, oa_reasoning = ask_openai(

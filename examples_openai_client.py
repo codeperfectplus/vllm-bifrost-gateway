@@ -152,7 +152,6 @@ def example_8_custom_config():
 
     config = BifrostConfig(
         base_url="http://localhost:8080/openai",
-        api_key="your-api-key",
         provider="vllm-openai-compatible",
         model_id="qwen3-14b",
     )
@@ -224,7 +223,7 @@ if __name__ == "__main__":
     print("OpenAI Client Examples")
     print("=" * 60)
     print("\nMake sure Bifrost gateway is running at http://localhost:8080")
-    print("Before running, update api_key in examples if needed.\n")
+    print("Before running, set BIFROST_VIRTUAL_KEY in .env.\n")
 
     try:
         # Run examples

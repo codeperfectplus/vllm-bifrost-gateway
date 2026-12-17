@@ -25,6 +25,7 @@ Examples:
 
 import argparse
 import os
+import pathlib
 import statistics
 import sys
 import time
@@ -34,6 +35,9 @@ try:
     from openai import OpenAI
 except ImportError:
     sys.exit("error: `pip install openai` first (same dep as test.py/demo).")
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from openai_client import load_env  # noqa: E402
 
 DEFAULT_PROMPT = (
     "You are a careful technical writer. Explain, step by step and in concrete "
@@ -109,14 +113,14 @@ def summarize(label, values, unit, prec=1):
 
 
 def main():
+    load_env()
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     ap.add_argument("--url", default=os.environ.get("BIFROST_URL", "http://localhost:8080"),
                     help="Bifrost base URL (default: http://localhost:8080)")
-    ap.add_argument("--vk", default=os.environ.get("BENCH_VK",
-                    "sk-bf-f3a27705a3f6c8af23a6a31d9b78f292c1eb65752d346837"),
-                    help="virtual key for the x-bf-vk header (or set BENCH_VK)")
+    ap.add_argument("--vk", default=os.environ.get("BENCH_VK") or os.environ.get("BIFROST_VIRTUAL_KEY"),
+                    help="virtual key for the x-bf-vk header (default: BENCH_VK, else BIFROST_VIRTUAL_KEY from .env)")
     ap.add_argument("--model", default=os.environ.get(
                     "BENCH_MODEL", "vllm-openai-compatible/qwen3-14b"),
                     help="provider/model id to benchmark")
@@ -127,6 +131,8 @@ def main():
     ap.add_argument("--no-warmup", action="store_true", help="skip the warmup request")
     ap.add_argument("--quiet", action="store_true", help="one-line summary (good for sweeps)")
     args = ap.parse_args()
+    if not args.vk:
+        ap.error("no virtual key: set BIFROST_VIRTUAL_KEY in .env or pass --vk")
 
     client = OpenAI(
         base_url=f"{args.url}/openai",

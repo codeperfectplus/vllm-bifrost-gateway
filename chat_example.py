@@ -44,9 +44,6 @@ class TypingIndicator:
 
 
 def main():
-    # Configuration
-    API_KEY = "sk-bf-f3a27705a3f6c8af23a6a31d9b78f292c1eb65752d346837"
-
     print("\n" + "=" * 60)
     print("AI Chat with Context Management")
     print("=" * 60)
@@ -59,7 +56,6 @@ def main():
 
     # Create conversation manager
     conv = ConversationManager(
-        api_key=API_KEY,
         max_tokens=512,
     )
 
@@ -132,8 +128,7 @@ def demo_conversation():
     print("DEMO: Continuous Conversation with Context")
     print("=" * 60 + "\n")
 
-    API_KEY = "sk-bf-f3a27705a3f6c8af23a6a31d9b78f292c1eb65752d346837"
-    conv = ConversationManager(api_key=API_KEY, max_tokens=256)
+    conv = ConversationManager(max_tokens=256)
 
     # Demo conversation
     demo_questions = [
