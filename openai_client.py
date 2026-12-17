@@ -11,7 +11,7 @@ Usage:
     # Advanced usage with custom client
     client = get_client(base_url="http://localhost:8080/openai", api_key="your-key")
     response = client.chat.completions.create(
-        model="local-vllm/qwen3-14b",
+        model="vllm-openai-compatible/qwen3-14b",
         messages=[{"role": "user", "content": "Hello"}],
         max_tokens=512
     )
@@ -33,7 +33,7 @@ class BifrostConfig:
         base_url: str = "http://localhost:8080/openai",
         api_key: Optional[str] = None,
         config_path: Optional[pathlib.Path] = None,
-        provider: str = "local-vllm",
+        provider: str = "vllm-openai-compatible",
         model_id: str = "qwen3-14b",
     ):
         """
@@ -43,7 +43,7 @@ class BifrostConfig:
             base_url: Bifrost gateway OpenAI endpoint URL
             api_key: API key or virtual key. If not provided, loads from config_path
             config_path: Path to bifrost config.json (used to extract virtual key)
-            provider: Model provider prefix (default: local-vllm)
+            provider: Model provider prefix (default: vllm-openai-compatible)
             model_id: Model identifier (default: qwen3-14b)
         """
         self.base_url = base_url
@@ -76,7 +76,7 @@ def get_client(
     Example:
         client = get_client()
         response = client.chat.completions.create(
-            model="local-vllm/qwen3-14b",
+            model="vllm-openai-compatible/qwen3-14b",
             messages=[{"role": "user", "content": "Hello"}]
         )
     """
@@ -94,7 +94,7 @@ def get_client(
 
 def query_model(
     question: str,
-    model: str = "local-vllm/qwen3-14b",
+    model: str = "vllm-openai-compatible/qwen3-14b",
     max_tokens: int = 512,
     base_url: str = "http://localhost:8080/openai",
     api_key: Optional[str] = None,
@@ -105,7 +105,7 @@ def query_model(
 
     Args:
         question: The prompt/question to send
-        model: Model identifier (default: local-vllm/qwen3-14b)
+        model: Model identifier (default: vllm-openai-compatible/qwen3-14b)
         max_tokens: Maximum tokens in response (default: 512)
         base_url: Bifrost gateway URL
         api_key: API key or virtual key
@@ -131,7 +131,7 @@ def query_model(
 
 def query_model_with_reasoning(
     question: str,
-    model: str = "local-vllm/qwen3-14b",
+    model: str = "vllm-openai-compatible/qwen3-14b",
     max_tokens: int = 512,
     base_url: str = "http://localhost:8080/openai",
     api_key: Optional[str] = None,
@@ -174,7 +174,7 @@ def query_model_with_reasoning(
 def query_model_with_vision(
     prompt: str,
     image_url: str,
-    model: str = "local-vllm/qwen3-14b",
+    model: str = "vllm-openai-compatible/qwen3-14b",
     max_tokens: int = 512,
     base_url: str = "http://localhost:8080/openai",
     api_key: Optional[str] = None,
@@ -226,7 +226,7 @@ class ConversationManager:
 
     def __init__(
         self,
-        model: str = "local-vllm/qwen3-14b",
+        model: str = "vllm-openai-compatible/qwen3-14b",
         max_tokens: int = 512,
         base_url: str = "http://localhost:8080/openai",
         api_key: Optional[str] = None,

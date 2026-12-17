@@ -29,7 +29,7 @@ Anthropic SDK┘     virtual keys, budgets,           (proxy + admin)   adapters
 ```
 
 **Bifrost** never sees model churn. Its `config.json` defines exactly one
-custom provider, `local-vllm`, pointed at the Model Manager's stable
+custom provider, `vllm-openai-compatible`, pointed at the Model Manager's stable
 address. It only does what a gateway should: protocol translation, virtual
 keys/budgets, rate limiting, observability. It does **not** know which LoRA
 adapters exist or are loaded.
@@ -111,7 +111,7 @@ adapters trained against the previous one.
 Bifrost runs with `client.enforce_auth_on_inference: true`, so every inference
 request **must** present a valid virtual key in the `x-bf-vk` header. Three are
 pre-seeded in `bifrost/config.json` -- `app-prod`, `app-staging`, `data-team`,
-each scoped to the `local-vllm` provider with all models allowed. Rotate them
+each scoped to the `vllm-openai-compatible` provider with all models allowed. Rotate them
 there, or add more via the Bifrost UI (`http://localhost:8080` -> Governance ->
 Virtual Keys) or its governance REST API. Example call:
 
@@ -119,7 +119,7 @@ Virtual Keys) or its governance REST API. Example call:
 curl http://localhost:8080/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "x-bf-vk: <one-of-the-virtual-keys>" \
-  -d '{"model":"local-vllm/qwen2.5-3b-instruct","messages":[{"role":"user","content":"hi"}],"max_tokens":20}'
+  -d '{"model":"vllm-openai-compatible/qwen3-14b","messages":[{"role":"user","content":"hi"}],"max_tokens":20}'
 ```
 
 > **Production:** move the virtual-key values and the upstream provider key out
@@ -152,7 +152,7 @@ curl http://localhost:8080/v1/chat/completions \
    > running it.
 
 Clients address models as `<bifrost-provider>/<model-id>`, e.g.
-`local-vllm/demo-pirate` or `local-vllm/qwen2.5-3b-instruct` for the base
+`vllm-openai-compatible/demo-pirate` or `vllm-openai-compatible/qwen3-14b` for the base
 model with no adapter.
 
 ## Model Manager admin API
