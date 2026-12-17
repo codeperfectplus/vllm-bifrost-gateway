@@ -25,6 +25,30 @@ from typing import Optional
 
 from openai import OpenAI
 
+ENV_FILE = pathlib.Path(__file__).resolve().parent / ".env"
+
+
+def load_env() -> None:
+    """Load KEY=value lines from .env. Variables already set in the environment win."""
+    if not ENV_FILE.exists():
+        return
+    for line in ENV_FILE.read_text(encoding="utf-8-sig").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        name, value = line.split("=", 1)
+        os.environ.setdefault(name.strip(), value.strip().strip("\"'"))
+
+
+def get_virtual_key() -> str:
+    """Return the Bifrost virtual key from the environment or .env."""
+    load_env()
+    key = os.environ.get("BIFROST_VIRTUAL_KEY")
+    if not key:
+        raise RuntimeError(f"BIFROST_VIRTUAL_KEY is not set. Add it to {ENV_FILE}")
+    return key
+
+
 DEFAULT_BASE_URL = os.getenv("BIFROST_BASE_URL", "http://10.1.1.35:8080/openai")
 
 
@@ -44,7 +68,7 @@ class BifrostConfig:
 
         Args:
             base_url: Bifrost gateway OpenAI endpoint URL
-            api_key: API key or virtual key. If not provided, loads from config_path
+            api_key: Virtual key. If not provided, read from BIFROST_VIRTUAL_KEY in .env
             config_path: Path to bifrost config.json (used to extract virtual key)
             provider: Model provider prefix (default: vllm-openai-compatible)
             model_id: Model identifier (default: qwen3-14b)
@@ -53,7 +77,7 @@ class BifrostConfig:
         self.provider = provider
         self.model_id = model_id
         self.config_path = config_path or pathlib.Path(__file__).parent / "bifrost" / "config.json"
-        self.api_key = api_key
+        self.api_key = api_key or get_virtual_key()
 
     @property
     def model(self) -> str:
@@ -70,7 +94,7 @@ def get_client(
 
     Args:
         base_url: Bifrost gateway OpenAI endpoint URL
-        api_key: API key or virtual key. If not provided, loads from config_path
+        api_key: Virtual key. If not provided, read from BIFROST_VIRTUAL_KEY in .env
         config_path: Path to bifrost config.json
 
     Returns:
@@ -310,14 +334,12 @@ class ConversationManager:
 
 if __name__ == "__main__":
     # Example usage
-    API_KEY = "sk-bf-f3a27705a3f6c8af23a6a31d9b78f292c1eb65752d346837"
-
     print("=== Simple Query (No Context) ===")
-    answer = query_model("What is the capital of France?", api_key=API_KEY)
+    answer = query_model("What is the capital of France?")
     print(f"Answer: {answer}\n")
 
     print("=== Continued Chat (With Context) ===")
-    conv = ConversationManager(api_key=API_KEY)
+    conv = ConversationManager()
 
     # First question
     q1 = "What is Python?"
