@@ -93,12 +93,12 @@ On a Linux (or WSL2) host with an NVIDIA GPU:
 ```
 
 The default is `Qwen/Qwen3-14B` (text-only), served as `qwen3-14b` with online
-FP8 on one GPU. Override anything in `.env`; see `.env.example`. `BASE_MODEL`
+FP8 on one GPU and a 5120-token context (32k needs ~5GiB of KV cache). Override anything in `.env`; see `.env.example`. `BASE_MODEL`
 must be a fully-qualified Hugging Face repo id (`org/name`).
 
 | `VLLM_PRECISION` | weights | hardware |
 | --- | --- | --- |
-| `FP8` (default) | ~15 GB | one 24GB GPU |
+| `FP8` (default) | ~15 GB | one 24GB GPU, short context |
 | `FP16` (bf16) | ~28 GB | one 40GB+ GPU, or `VLLM_GPU_COUNT=2` with 2x 24GB |
 | `FP4` | ~8 GB | Blackwell GPU + a pre-quantized FP4 checkpoint |
 

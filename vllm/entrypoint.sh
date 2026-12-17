@@ -82,7 +82,7 @@ exec vllm serve "${MODEL}" \
   --served-model-name "${SERVED_NAME}" \
   --host 0.0.0.0 \
   --port 8000 \
-  --max-model-len "${VLLM_MAX_MODEL_LEN:-32768}" \
+  --max-model-len "${VLLM_MAX_MODEL_LEN:-5120}" \
   --gpu-memory-utilization "${VLLM_GPU_MEMORY_UTILIZATION:-0.90}" \
   --enable-auto-tool-choice \
   --tool-call-parser "${VLLM_TOOL_CALL_PARSER:-hermes}" \
