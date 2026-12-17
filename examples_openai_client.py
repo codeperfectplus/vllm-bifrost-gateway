@@ -30,7 +30,7 @@ def example_2_custom_model():
 
     response = query_model(
         "Explain recursion in 100 words",
-        model="local-vllm/qwen3.5-9b",
+        model="local-vllm/qwen3-14b",
         max_tokens=256,
     )
     print(f"Answer: {response}")
@@ -46,7 +46,7 @@ def example_3_client_usage():
 
     # Single message
     response = client.chat.completions.create(
-        model="local-vllm/qwen3.5-9b",
+        model="local-vllm/qwen3-14b",
         messages=[
             {"role": "user", "content": "What is 2+2?"},
         ],
@@ -70,7 +70,7 @@ def example_4_multi_turn_conversation():
     messages.append({"role": "user", "content": user_input})
 
     response = client.chat.completions.create(
-        model="local-vllm/qwen3.5-9b",
+        model="local-vllm/qwen3-14b",
         messages=messages,
         max_tokens=256,
     )
@@ -84,7 +84,7 @@ def example_4_multi_turn_conversation():
     messages.append({"role": "user", "content": user_input})
 
     response = client.chat.completions.create(
-        model="local-vllm/qwen3.5-9b",
+        model="local-vllm/qwen3-14b",
         messages=messages,
         max_tokens=256,
     )
@@ -154,7 +154,7 @@ def example_8_custom_config():
         base_url="http://localhost:8080/openai",
         api_key="your-api-key",
         provider="local-vllm",
-        model_id="qwen3.5-9b",
+        model_id="qwen3-14b",
     )
 
     print(f"Base URL: {config.base_url}")
@@ -184,7 +184,7 @@ def example_9_streaming():
 
     print("Streaming response:\n")
     stream = client.chat.completions.create(
-        model="local-vllm/qwen3.5-9b",
+        model="local-vllm/qwen3-14b",
         messages=[{"role": "user", "content": "Write a short poem about AI"}],
         stream=True,
         max_tokens=200,
@@ -206,7 +206,7 @@ def example_10_function_with_api_key():
         """Wrapper function for your specific use case."""
         return query_model(
             question,
-            model="local-vllm/qwen3.5-9b",
+            model="local-vllm/qwen3-14b",
             max_tokens=max_tokens,
             base_url="http://localhost:8080/openai",
             # api_key can be set once and reused

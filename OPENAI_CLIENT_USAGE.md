@@ -28,7 +28,7 @@ from openai_client import query_model
 
 response = query_model(
     "What is Python?",
-    model="local-vllm/qwen3.5-9b",
+    model="local-vllm/qwen3-14b",
     max_tokens=512,
     base_url="http://localhost:8080/openai",
     api_key="your-api-key"
@@ -54,7 +54,7 @@ from openai_client import get_client
 
 client = get_client()
 response = client.chat.completions.create(
-    model="local-vllm/qwen3.5-9b",
+    model="local-vllm/qwen3-14b",
     messages=[
         {"role": "user", "content": "Hello, how are you?"}
     ],
@@ -94,7 +94,7 @@ from openai_client import get_client
 
 client = get_client()
 stream = client.chat.completions.create(
-    model="local-vllm/qwen3.5-9b",
+    model="local-vllm/qwen3-14b",
     messages=[{"role": "user", "content": "Write a poem about AI"}],
     stream=True,
     max_tokens=512
@@ -151,7 +151,7 @@ Simple function to query the model.
 
 **Parameters:**
 - `question` (str): The prompt to send
-- `model` (str): Model ID (default: "local-vllm/qwen3.5-9b")
+- `model` (str): Model ID (default: "local-vllm/qwen3-14b")
 - `max_tokens` (int): Max response length (default: 512)
 - `base_url` (str): Bifrost endpoint (default: "http://localhost:8080/openai")
 - `api_key` (str, optional): API key/virtual key
@@ -201,9 +201,9 @@ config = BifrostConfig(
     base_url="http://localhost:8080/openai",
     api_key="your-key",
     provider="local-vllm",
-    model_id="qwen3.5-9b"
+    model_id="qwen3-14b"
 )
-print(config.model)  # "local-vllm/qwen3.5-9b"
+print(config.model)  # "local-vllm/qwen3-14b"
 ```
 
 ## Examples
@@ -216,7 +216,7 @@ from openai_client import get_client
 def chat_with_model(messages):
     client = get_client()
     response = client.chat.completions.create(
-        model="local-vllm/qwen3.5-9b",
+        model="local-vllm/qwen3-14b",
         messages=messages,
         max_tokens=512
     )

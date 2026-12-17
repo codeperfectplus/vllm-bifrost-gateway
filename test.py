@@ -34,7 +34,7 @@ class Config:
     # must match BASE_MODEL_ID.
     openai_provider: str = "vllm-openai-compatible"
     anthropic_provider: str = "vllm-anthropic-compatible"
-    model_id: str = "qwen3.5-9b"
+    model_id: str = "qwen3-14b"
 
     # Generous cap: Qwen3.5 is a reasoning model and spends tokens "thinking"
     # before answering. A small cap gets consumed by thinking, leaving no answer.

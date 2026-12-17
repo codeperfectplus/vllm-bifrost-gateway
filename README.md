@@ -66,7 +66,7 @@ adapters -- see [Adding a new model](#adding-a-new-model).
 - 1x NVIDIA GPU, 24GB VRAM (RTX 4000 class)
 - NVIDIA driver >= 550, CUDA >= 12.4, [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) installed on the host
 - Docker Compose v2 (the `deploy.resources.reservations.devices` GPU syntax requires it)
-- `vllm/vllm-openai:v0.9.2` (pinned); `maximhq/bifrost:latest` (pin to a released tag for production -- check Docker Hub)
+- `vllm/vllm-openai:latest` (override with `VLLM_IMAGE`); `maximhq/bifrost:latest` (pin to a released tag for production -- check Docker Hub)
 
 ## Setup
 
@@ -82,45 +82,29 @@ cp .env.example .env         # optional: change base model / ports
 tears it down (named volumes kept). Plain `docker compose up -d --build` still
 works if you prefer.
 
-### Choosing the base model
+### Running Qwen3-14B
 
-`docker-compose.yml` defaults to `Qwen/Qwen3.5-9B` -- a **multimodal**
-(text + image) bf16 model. Image input works out of the box (no plugin); send
-an OpenAI `image_url` content part (see `test.py`). Override in `.env` --
-`BASE_MODEL` **must be a fully-qualified Hugging Face repo id** (`org/name`; a
-bare name 401s):
+On a Linux (or WSL2) host with an NVIDIA GPU:
 
 ```bash
-# .env -- e.g. pin a different model
-BASE_MODEL=Qwen/Qwen3.5-9B
-BASE_MODEL_ID=qwen3.5-9b
+./run.sh              # checks CUDA in Docker, starts the stack, waits until ready
+./stack.sh logs vllm  # watch the download / model load
+./stack.sh down       # stop
 ```
 
-> **vLLM version:** Qwen3.5 needs a current vLLM -- the previous `v0.9.2` pin
-> cannot load it. The compose file now uses `${VLLM_IMAGE:-vllm/vllm-openai:latest}`;
-> pin a known-good tag once verified, or use a nightly image if `latest` lags.
+The default is `Qwen/Qwen3-14B` (text-only), served as `qwen3-14b` with online
+FP8 on one GPU. Override anything in `.env`; see `.env.example`. `BASE_MODEL`
+must be a fully-qualified Hugging Face repo id (`org/name`).
 
-Changing the base invalidates any LoRA adapters trained against the previous
-one. After editing `.env`, `./stack.sh up` (or `docker compose up -d vllm`).
+| `VLLM_PRECISION` | weights | hardware |
+| --- | --- | --- |
+| `FP8` (default) | ~15 GB | one 24GB GPU |
+| `FP16` (bf16) | ~28 GB | one 40GB+ GPU, or `VLLM_GPU_COUNT=2` with 2x 24GB |
+| `FP4` | ~8 GB | Blackwell GPU + a pre-quantized FP4 checkpoint |
 
-### Precision (FP16 / FP8 / FP4)
-
-Set `VLLM_PRECISION` in `.env`. The entrypoint (`vllm/entrypoint.sh`)
-translates it into the right vLLM flags:
-
-| `VLLM_PRECISION` | weights | flags | runs on this 24GB RTX 4000 (Ada)? |
-| --- | --- | --- | --- |
-| `FP16` (default) | ~18 GB | `--dtype bfloat16`* | tight -- little KV headroom; use FP8 or lower `VLLM_MAX_MODEL_LEN` |
-| `FP8` | ~9 GB | `--quantization fp8` | **yes, recommended** |
-| `FP4` | ~4.5 GB | `--quantization modelopt_fp4` | **no** -- NVFP4 needs a Blackwell GPU + a pre-quantized FP4 checkpoint |
-
-\* Qwen3.5 is bf16-native, so "full 16-bit precision" maps to bf16 (float16
-risks overflow). Set `VLLM_DTYPE=float16` to force true fp16.
-
-Vision uses VRAM too: set `VLLM_LANGUAGE_MODEL_ONLY=true` to drop the vision
-encoder for text-only serving. LoRA hot-swap is **off by default** now
-(`VLLM_ENABLE_LORA=true` to re-enable; safe with FP16, finicky with FP8/FP4).
-See `.env.example` for every knob.
+For a vision model such as Qwen3.5-9B, also set `VLLM_MULTIMODAL=true` and
+`VLLM_TOOL_CALL_PARSER=qwen3_xml`. Changing the base model invalidates LoRA
+adapters trained against the previous one.
 
 ### Virtual keys (required -- auth is enforced)
 

@@ -13,18 +13,20 @@
 #   VLLM_PRECISION          FP16 | FP8 | FP4
 #   VLLM_DTYPE              override the 16-bit dtype (default bf16, Qwen-native)
 #   VLLM_MAX_MODEL_LEN, VLLM_GPU_MEMORY_UTILIZATION, VLLM_REASONING_PARSER
-#   VLLM_LANGUAGE_MODEL_ONLY, VLLM_MAX_IMAGES_PER_PROMPT   (vision)
+#   VLLM_TOOL_CALL_PARSER   hermes for Qwen3, qwen3_xml for Qwen3.5 / Qwen3-Coder
+#   VLLM_TENSOR_PARALLEL_SIZE  number of GPUs to shard the model across
+#   VLLM_MULTIMODAL, VLLM_LANGUAGE_MODEL_ONLY, VLLM_MAX_IMAGES_PER_PROMPT  (vision)
 #   VLLM_ENABLE_LORA + VLLM_MAX_LORAS / _RANK / _CPU_LORAS (optional hot-swap)
 #   VLLM_FP4_METHOD, VLLM_EXTRA_ARGS
 #
 set -euo pipefail
 
-MODEL="${BASE_MODEL:-Qwen/Qwen3.5-9B}"
-SERVED_NAME="${BASE_MODEL_ID:-qwen3.5-9b}"
-PRECISION="${VLLM_PRECISION:-FP16}"
+MODEL="${BASE_MODEL:-Qwen/Qwen3-14B}"
+SERVED_NAME="${BASE_MODEL_ID:-qwen3-14b}"
+PRECISION="${VLLM_PRECISION:-FP8}"
 
 # --- precision -> quantization / dtype -----------------------------------
-# Qwen3.5 is bf16-native, so the true "full precision" 16-bit path is
+# Qwen3 is bf16-native, so the true "full precision" 16-bit path is
 # bfloat16; float16 risks overflow on bf16-trained weights. Set
 # VLLM_DTYPE=float16 if you specifically need fp16.
 precision_args=()
@@ -50,8 +52,11 @@ case "${PRECISION^^}" in
 esac
 
 # --- multimodal / vision -------------------------------------------------
+# Qwen3-14B is text-only: pass no vision flags unless VLLM_MULTIMODAL=true.
 mm_args=()
-if [ "${VLLM_LANGUAGE_MODEL_ONLY:-false}" = "true" ]; then
+if [ "${VLLM_MULTIMODAL:-false}" != "true" ]; then
+  :
+elif [ "${VLLM_LANGUAGE_MODEL_ONLY:-false}" = "true" ]; then
   # Skip the vision encoder to free VRAM (text-only serving).
   mm_args+=(--language-model-only)
 else
@@ -80,7 +85,8 @@ exec vllm serve "${MODEL}" \
   --max-model-len "${VLLM_MAX_MODEL_LEN:-32768}" \
   --gpu-memory-utilization "${VLLM_GPU_MEMORY_UTILIZATION:-0.90}" \
   --enable-auto-tool-choice \
-  --tool-call-parser qwen3_xml \
+  --tool-call-parser "${VLLM_TOOL_CALL_PARSER:-hermes}" \
+  --tensor-parallel-size "${VLLM_TENSOR_PARALLEL_SIZE:-1}" \
   "${precision_args[@]}" \
   "${mm_args[@]}" \
   "${lora_args[@]}" \
