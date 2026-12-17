@@ -8,7 +8,6 @@ from openai_client import (
     get_client,
     query_model,
     query_model_with_reasoning,
-    BifrostConfig,
 )
 
 
@@ -144,39 +143,10 @@ def example_7_error_handling():
     print("In production, handle authentication and connection errors gracefully.")
 
 
-def example_8_custom_config():
-    """Example 8: Using BifrostConfig for advanced configuration."""
+def example_8_streaming():
+    """Example 8: Streaming responses."""
     print("\n" + "=" * 60)
-    print("Example 8: Custom Configuration")
-    print("=" * 60)
-
-    config = BifrostConfig(
-        base_url="http://localhost:8080/openai",
-        provider="vllm-openai-compatible",
-        model_id="qwen3-14b",
-    )
-
-    print(f"Base URL: {config.base_url}")
-    print(f"Model: {config.model}")
-    print(f"API Key configured: {bool(config.api_key)}")
-
-    # Now use with client
-    client = get_client(
-        base_url=config.base_url,
-        api_key=config.api_key,
-    )
-    response = client.chat.completions.create(
-        model=config.model,
-        messages=[{"role": "user", "content": "Hello"}],
-        max_tokens=100,
-    )
-    print(f"Response: {response.choices[0].message.content}")
-
-
-def example_9_streaming():
-    """Example 9: Streaming responses."""
-    print("\n" + "=" * 60)
-    print("Example 9: Streaming Response")
+    print("Example 8: Streaming Response")
     print("=" * 60)
 
     client = get_client()
@@ -195,10 +165,10 @@ def example_9_streaming():
     print("\n")
 
 
-def example_10_function_with_api_key():
-    """Example 10: Create a reusable function with custom config."""
+def example_9_reusable_function():
+    """Example 9: Wrap query_model with your own defaults."""
     print("\n" + "=" * 60)
-    print("Example 10: Reusable Function Pattern")
+    print("Example 9: Reusable Function Pattern")
     print("=" * 60)
 
     def ask_question(question: str, max_tokens: int = 256) -> str:
@@ -207,8 +177,6 @@ def example_10_function_with_api_key():
             question,
             model="vllm-openai-compatible/qwen3-14b",
             max_tokens=max_tokens,
-            base_url="http://localhost:8080/openai",
-            # api_key can be set once and reused
         )
 
     answer1 = ask_question("What is machine learning?")
@@ -234,9 +202,8 @@ if __name__ == "__main__":
         example_5_batch_processing()
         example_6_reasoning()
         example_7_error_handling()
-        example_8_custom_config()
-        # example_9_streaming()  # Uncomment to see streaming
-        example_10_function_with_api_key()
+        # example_8_streaming()  # Uncomment to see streaming
+        example_9_reusable_function()
 
         print("\n" + "=" * 60)
         print("All examples completed!")
