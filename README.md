@@ -110,9 +110,11 @@ adapters trained against the previous one.
 
 Bifrost runs with `client.enforce_auth_on_inference: true`, so every inference
 request **must** present a valid virtual key in the `x-bf-vk` header. Three are
-pre-seeded in `bifrost/config.json` -- `app-prod`, `app-staging`, `data-team`,
-each scoped to the `vllm-openai-compatible` provider with all models allowed. Rotate them
-there, or add more via the Bifrost UI (`http://localhost:8080` -> Governance ->
+defined in `bifrost/config.json` -- `app-prod`, `app-staging`, `data-team`,
+each scoped to the `vllm-openai-compatible` provider with all models allowed. Their
+values come from `BIFROST_VK_APP_PROD`, `BIFROST_VK_APP_STAGING` and
+`BIFROST_VK_DATA_TEAM` in `.env` (see `.env.example`). Set these before starting
+the stack, and rotate them there. You can add more keys via the Bifrost UI (`http://localhost:8080` -> Governance ->
 Virtual Keys) or its governance REST API. Example call:
 
 ```bash
@@ -122,9 +124,8 @@ curl http://localhost:8080/v1/chat/completions \
   -d '{"model":"vllm-openai-compatible/qwen3-14b","messages":[{"role":"user","content":"hi"}],"max_tokens":20}'
 ```
 
-> **Production:** move the virtual-key values and the upstream provider key out
-> of the committed `bifrost/config.json` into env vars
-> (`"value": "env.VK_APP_PROD"`) so secrets aren't checked into git.
+> Never put key values in `bifrost/config.json`, which is committed. It only
+> holds references such as `"value": "env.BIFROST_VK_APP_PROD"`; `.env` is gitignored.
 
 ### Demo
 

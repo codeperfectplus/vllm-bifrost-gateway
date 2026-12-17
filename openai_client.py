@@ -2,7 +2,7 @@
 OpenAI-compatible client for the vLLM Bifrost gateway.
 
 Add your key to .env next to this file:
-    BIFROST_VIRTUAL_KEY=sk-bf-...
+    BIFROST_VK_APP_PROD=sk-bf-...
 
 Then:
     from openai_client import query_model
@@ -35,11 +35,17 @@ load_env()
 
 DEFAULT_BASE_URL = os.getenv("BIFROST_BASE_URL") or "http://10.1.1.35:8080/openai"
 DEFAULT_MODEL = "vllm-openai-compatible/qwen3-14b"
-DEFAULT_API_KEY="sk-bf-f3a27705a3f6c8af23a6a31d9b78f292c1eb65752d346837"
+
+
+def get_virtual_key() -> str:
+    key = os.getenv("BIFROST_VK_APP_PROD")
+    if not key:
+        raise RuntimeError(f"BIFROST_VK_APP_PROD is not set. Add it to {ENV_FILE}")
+    return key
 
 
 def get_client(base_url: str = DEFAULT_BASE_URL, api_key: Optional[str] = None) -> OpenAI:
-    return OpenAI(base_url=base_url, api_key=api_key or DEFAULT_API_KEY)
+    return OpenAI(base_url=base_url, api_key=api_key or get_virtual_key())
 
 
 def _ask(content, model: str, max_tokens: int, base_url: str, api_key: Optional[str]):

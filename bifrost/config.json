@@ -8,7 +8,7 @@
       "keys": [
         {
           "name": "vllm-provider-key",
-          "value": "sk-vllm-ea999536bb94a724fcfe160bfe185e3967f15e0754684d06",
+          "value": "env.VLLM_PROVIDER_KEY",
           "models": ["*"],
           "weight": 1.0
         }
@@ -42,7 +42,7 @@
         "id": "vk-app-prod",
         "name": "app-prod",
         "description": "Production application clients",
-        "value": "sk-bf-f3a27705a3f6c8af23a6a31d9b78f292c1eb65752d346837",
+        "value": "env.BIFROST_VK_APP_PROD",
         "is_active": true,
         "provider_configs": [
           {
@@ -63,7 +63,7 @@
         "id": "vk-app-staging",
         "name": "app-staging",
         "description": "Staging / pre-prod clients",
-        "value": "sk-bf-ef1fdc7fd32b15cb43d2ae42b4503760653636ab81132498",
+        "value": "env.BIFROST_VK_APP_STAGING",
         "is_active": true,
         "provider_configs": [
           {
@@ -84,7 +84,7 @@
         "id": "vk-data-team",
         "name": "data-team",
         "description": "Internal data/analytics team",
-        "value": "sk-bf-70937424645b7918cca7047b04b09a9bfc04c5f850d4c903",
+        "value": "env.BIFROST_VK_DATA_TEAM",
         "is_active": true,
         "provider_configs": [
           {

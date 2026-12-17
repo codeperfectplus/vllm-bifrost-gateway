@@ -123,6 +123,11 @@ services:
     environment:
       LOG_LEVEL: info
       LOG_STYLE: json
+      # Referenced as env.<NAME> from bifrost/config.json. Set them in .env.
+      VLLM_PROVIDER_KEY: ${VLLM_PROVIDER_KEY:-}
+      BIFROST_VK_APP_PROD: ${BIFROST_VK_APP_PROD:-}
+      BIFROST_VK_APP_STAGING: ${BIFROST_VK_APP_STAGING:-}
+      BIFROST_VK_DATA_TEAM: ${BIFROST_VK_DATA_TEAM:-}
     volumes:
       - ./bifrost/config.json:/app/data/config.json:ro
       - bifrost-data:/app/data

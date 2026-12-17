@@ -8,7 +8,7 @@ A small client for the vLLM + Bifrost gateway.
 2. Create a `.env` file next to it:
 
 ```bash
-BIFROST_VIRTUAL_KEY=sk-bf-...
+BIFROST_VK_APP_PROD=sk-bf-...
 
 # Optional. Defaults to http://10.1.1.35:8080/openai
 BIFROST_BASE_URL=http://10.1.1.35:8080/openai
@@ -82,11 +82,11 @@ All the `query_*` functions and `ConversationManager` accept:
 | `model` | `vllm-openai-compatible/qwen3-14b` |
 | `max_tokens` | `512` |
 | `base_url` | `BIFROST_BASE_URL`, else `http://10.1.1.35:8080/openai` |
-| `api_key` | `BIFROST_VIRTUAL_KEY` |
+| `api_key` | `BIFROST_VK_APP_PROD` |
 
 ## Troubleshooting
 
-- **`BIFROST_VIRTUAL_KEY is not set`**: add it to `.env` next to `openai_client.py`.
+- **`BIFROST_VK_APP_PROD is not set`**: add it to `.env` next to `openai_client.py`.
 - **Connection error**: check that you're on the VPN and that `BIFROST_BASE_URL` is right.
 - **401 Unauthorized**: the key doesn't match a virtual key in Bifrost.
 - **Model not found**: use the `provider/model-id` format, e.g. `vllm-openai-compatible/qwen3-14b`.

@@ -119,8 +119,8 @@ def main():
     )
     ap.add_argument("--url", default=os.environ.get("BIFROST_URL", "http://localhost:8080"),
                     help="Bifrost base URL (default: http://localhost:8080)")
-    ap.add_argument("--vk", default=os.environ.get("BENCH_VK") or os.environ.get("BIFROST_VIRTUAL_KEY"),
-                    help="virtual key for the x-bf-vk header (default: BENCH_VK, else BIFROST_VIRTUAL_KEY from .env)")
+    ap.add_argument("--vk", default=os.environ.get("BENCH_VK") or os.environ.get("BIFROST_VK_APP_PROD"),
+                    help="virtual key for the x-bf-vk header (default: BENCH_VK, else BIFROST_VK_APP_PROD from .env)")
     ap.add_argument("--model", default=os.environ.get(
                     "BENCH_MODEL", "vllm-openai-compatible/qwen3-14b"),
                     help="provider/model id to benchmark")
@@ -132,7 +132,7 @@ def main():
     ap.add_argument("--quiet", action="store_true", help="one-line summary (good for sweeps)")
     args = ap.parse_args()
     if not args.vk:
-        ap.error("no virtual key: set BIFROST_VIRTUAL_KEY in .env or pass --vk")
+        ap.error("no virtual key: set BIFROST_VK_APP_PROD in .env or pass --vk")
 
     client = OpenAI(
         base_url=f"{args.url}/openai",

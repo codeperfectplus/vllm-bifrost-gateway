@@ -191,7 +191,7 @@ if __name__ == "__main__":
     print("OpenAI Client Examples")
     print("=" * 60)
     print("\nMake sure Bifrost gateway is running at http://localhost:8080")
-    print("Before running, set BIFROST_VIRTUAL_KEY in .env.\n")
+    print("Before running, set BIFROST_VK_APP_PROD in .env.\n")
 
     try:
         # Run examples
