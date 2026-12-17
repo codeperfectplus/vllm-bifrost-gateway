@@ -35,17 +35,11 @@ load_env()
 
 DEFAULT_BASE_URL = os.getenv("BIFROST_BASE_URL") or "http://10.1.1.35:8080/openai"
 DEFAULT_MODEL = "vllm-openai-compatible/qwen3-14b"
-
-
-def get_virtual_key() -> str:
-    key = os.getenv("BIFROST_VIRTUAL_KEY")
-    if not key:
-        raise RuntimeError(f"BIFROST_VIRTUAL_KEY is not set. Add it to {ENV_FILE}")
-    return key
+DEFAULT_API_KEY="sk-bf-f3a27705a3f6c8af23a6a31d9b78f292c1eb65752d346837"
 
 
 def get_client(base_url: str = DEFAULT_BASE_URL, api_key: Optional[str] = None) -> OpenAI:
-    return OpenAI(base_url=base_url, api_key=api_key or get_virtual_key())
+    return OpenAI(base_url=base_url, api_key=api_key or DEFAULT_API_KEY)
 
 
 def _ask(content, model: str, max_tokens: int, base_url: str, api_key: Optional[str]):
