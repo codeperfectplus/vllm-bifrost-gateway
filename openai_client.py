@@ -19,10 +19,14 @@ Usage:
 """
 
 import json
+import os
 import pathlib
 from typing import Optional
 
 from openai import OpenAI
+
+# Override with the BIFROST_BASE_URL environment variable to reach a remote gateway.
+DEFAULT_BASE_URL = os.environ.get("BIFROST_BASE_URL", "http://localhost:8080/openai")
 
 
 class BifrostConfig:
@@ -30,7 +34,7 @@ class BifrostConfig:
 
     def __init__(
         self,
-        base_url: str = "http://localhost:8080/openai",
+        base_url: str = DEFAULT_BASE_URL,
         api_key: Optional[str] = None,
         config_path: Optional[pathlib.Path] = None,
         provider: str = "vllm-openai-compatible",
@@ -58,7 +62,7 @@ class BifrostConfig:
         return f"{self.provider}/{self.model_id}"
 
 def get_client(
-    base_url: str = "http://localhost:8080/openai",
+    base_url: str = DEFAULT_BASE_URL,
     api_key: Optional[str] = None,
     config_path: Optional[pathlib.Path] = None,
 ) -> OpenAI:
@@ -96,7 +100,7 @@ def query_model(
     question: str,
     model: str = "vllm-openai-compatible/qwen3-14b",
     max_tokens: int = 512,
-    base_url: str = "http://localhost:8080/openai",
+    base_url: str = DEFAULT_BASE_URL,
     api_key: Optional[str] = None,
     config_path: Optional[pathlib.Path] = None,
 ) -> str:
@@ -133,7 +137,7 @@ def query_model_with_reasoning(
     question: str,
     model: str = "vllm-openai-compatible/qwen3-14b",
     max_tokens: int = 512,
-    base_url: str = "http://localhost:8080/openai",
+    base_url: str = DEFAULT_BASE_URL,
     api_key: Optional[str] = None,
     config_path: Optional[pathlib.Path] = None,
 ) -> tuple[str, str]:
@@ -176,7 +180,7 @@ def query_model_with_vision(
     image_url: str,
     model: str = "vllm-openai-compatible/qwen3-14b",
     max_tokens: int = 512,
-    base_url: str = "http://localhost:8080/openai",
+    base_url: str = DEFAULT_BASE_URL,
     api_key: Optional[str] = None,
     config_path: Optional[pathlib.Path] = None,
 ) -> str:
@@ -228,7 +232,7 @@ class ConversationManager:
         self,
         model: str = "vllm-openai-compatible/qwen3-14b",
         max_tokens: int = 512,
-        base_url: str = "http://localhost:8080/openai",
+        base_url: str = DEFAULT_BASE_URL,
         api_key: Optional[str] = None,
         config_path: Optional[pathlib.Path] = None,
     ):
