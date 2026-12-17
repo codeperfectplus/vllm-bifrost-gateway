@@ -1,17 +1,21 @@
 {
   "$schema": "https://www.getbifrost.ai/schema",
+  "client": {
+    "enforce_auth_on_inference": true
+  },
   "providers": {
-    "local-vllm": {
+    "vllm-openai-compatible": {
       "keys": [
         {
-          "name": "local-vllm-key",
-          "value": "sk-local-no-auth",
+          "name": "vllm-provider-key",
+          "value": "env.VLLM_PROVIDER_KEY",
           "models": ["*"],
           "weight": 1.0
         }
       ],
       "network_config": {
-        "base_url": "http://model-manager:9000"
+        "base_url": "http://model-manager:9000",
+        "allow_private_network": true
       },
       "custom_provider_config": {
         "base_provider_type": "openai",
@@ -32,8 +36,78 @@
       }
     }
   },
+  "governance": {
+    "virtual_keys": [
+      {
+        "id": "vk-app-prod",
+        "name": "app-prod",
+        "description": "Production application clients",
+        "value": "env.BIFROST_VK_APP_PROD",
+        "is_active": true,
+        "provider_configs": [
+          {
+            "provider": "vllm-openai-compatible",
+            "weight": 0.5,
+            "allowed_models": ["*"],
+            "key_ids": ["*"]
+          },
+          {
+            "provider": "vllm-anthropic-compatible",
+            "weight": 0.5,
+            "allowed_models": ["*"],
+            "key_ids": ["*"]
+          }
+        ]
+      },
+      {
+        "id": "vk-app-staging",
+        "name": "app-staging",
+        "description": "Staging / pre-prod clients",
+        "value": "env.BIFROST_VK_APP_STAGING",
+        "is_active": true,
+        "provider_configs": [
+          {
+            "provider": "vllm-openai-compatible",
+            "weight": 0.5,
+            "allowed_models": ["*"],
+            "key_ids": ["*"]
+          },
+          {
+            "provider": "vllm-anthropic-compatible",
+            "weight": 0.5,
+            "allowed_models": ["*"],
+            "key_ids": ["*"]
+          }
+        ]
+      },
+      {
+        "id": "vk-data-team",
+        "name": "data-team",
+        "description": "Internal data/analytics team",
+        "value": "env.BIFROST_VK_DATA_TEAM",
+        "is_active": true,
+        "provider_configs": [
+          {
+            "provider": "vllm-openai-compatible",
+            "weight": 0.5,
+            "allowed_models": ["*"],
+            "key_ids": ["*"]
+          },
+          {
+            "provider": "vllm-anthropic-compatible",
+            "weight": 0.5,
+            "allowed_models": ["*"],
+            "key_ids": ["*"]
+          }
+        ]
+      }
+    ]
+  },
   "config_store": {
     "enabled": true,
-    "type": "sqlite"
+    "type": "sqlite",
+    "config": {
+      "path": "/app/data/config.db"
+    }
   }
 }

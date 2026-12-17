@@ -29,7 +29,7 @@ Anthropic SDK┘     virtual keys, budgets,           (proxy + admin)   adapters
 ```
 
 **Bifrost** never sees model churn. Its `config.json` defines exactly one
-custom provider, `local-vllm`, pointed at the Model Manager's stable
+custom provider, `vllm-openai-compatible`, pointed at the Model Manager's stable
 address. It only does what a gateway should: protocol translation, virtual
 keys/budgets, rate limiting, observability. It does **not** know which LoRA
 adapters exist or are loaded.
@@ -66,29 +66,77 @@ adapters -- see [Adding a new model](#adding-a-new-model).
 - 1x NVIDIA GPU, 24GB VRAM (RTX 4000 class)
 - NVIDIA driver >= 550, CUDA >= 12.4, [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) installed on the host
 - Docker Compose v2 (the `deploy.resources.reservations.devices` GPU syntax requires it)
-- `vllm/vllm-openai:v0.9.2` (pinned); `maximhq/bifrost:latest` (pin to a released tag for production -- check Docker Hub)
+- `vllm/vllm-openai:latest` (override with `VLLM_IMAGE`); `maximhq/bifrost:latest` (pin to a released tag for production -- check Docker Hub)
 
 ## Setup
 
+A `stack.sh` helper wraps Docker Compose (`./stack.sh help` lists everything):
+
 ```bash
-cp .env.example .env        # edit if you want a different base model / ports
-docker compose up -d --build
-docker compose logs -f vllm  # first start downloads the base model; wait for "Uvicorn running"
+cp .env.example .env         # optional: change base model / ports
+./stack.sh up                # build + start vllm, model-manager, bifrost
+./stack.sh logs vllm         # first start downloads the base model; wait for "Uvicorn running"
 ```
 
-1. **Create a virtual key in Bifrost.** Open `http://localhost:8080`, go to
-   Governance -> Virtual Keys, create one scoped to the `local-vllm`
-   provider with whatever budget you want. Bifrost also exposes a REST API
-   for this (`docs.getbifrost.ai` governance section) if you want to script
-   it instead of using the UI.
-2. **Generate the demo LoRA adapters** (trains 3 tiny adapters against the
+`./stack.sh restart` does a full stop -> rebuild -> up cycle; `./stack.sh down`
+tears it down (named volumes kept). Plain `docker compose up -d --build` still
+works if you prefer.
+
+### Running Qwen3-14B
+
+On a Linux (or WSL2) host with an NVIDIA GPU:
+
+```bash
+./run.sh              # checks CUDA in Docker, starts the stack, waits until ready
+./stack.sh logs vllm  # watch the download / model load
+./stack.sh down       # stop
+```
+
+The default is `Qwen/Qwen3-14B` (text-only), served as `qwen3-14b` with online
+FP8 on one GPU and a 5120-token context (32k needs ~5GiB of KV cache). Override anything in `.env`; see `.env.example`. `BASE_MODEL`
+must be a fully-qualified Hugging Face repo id (`org/name`).
+
+| `VLLM_PRECISION` | weights | hardware |
+| --- | --- | --- |
+| `FP8` (default) | ~15 GB | one 24GB GPU, short context |
+| `FP16` (bf16) | ~28 GB | one 40GB+ GPU, or `VLLM_GPU_COUNT=2` with 2x 24GB |
+| `FP4` | ~8 GB | Blackwell GPU + a pre-quantized FP4 checkpoint |
+
+For a vision model such as Qwen3.5-9B, also set `VLLM_MULTIMODAL=true` and
+`VLLM_TOOL_CALL_PARSER=qwen3_xml`. Changing the base model invalidates LoRA
+adapters trained against the previous one.
+
+### Virtual keys (required -- auth is enforced)
+
+Bifrost runs with `client.enforce_auth_on_inference: true`, so every inference
+request **must** present a valid virtual key in the `x-bf-vk` header. Three are
+defined in `bifrost/config.json` -- `app-prod`, `app-staging`, `data-team`,
+each scoped to the `vllm-openai-compatible` provider with all models allowed. Their
+values come from `BIFROST_VK_APP_PROD`, `BIFROST_VK_APP_STAGING` and
+`BIFROST_VK_DATA_TEAM` in `.env` (see `.env.example`). Set these before starting
+the stack, and rotate them there. You can add more keys via the Bifrost UI (`http://localhost:8080` -> Governance ->
+Virtual Keys) or its governance REST API. Example call:
+
+```bash
+curl http://localhost:8080/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "x-bf-vk: <one-of-the-virtual-keys>" \
+  -d '{"model":"vllm-openai-compatible/qwen3-14b","messages":[{"role":"user","content":"hi"}],"max_tokens":20}'
+```
+
+> Never put key values in `bifrost/config.json`, which is committed. It only
+> holds references such as `"value": "env.BIFROST_VK_APP_PROD"`; `.env` is gitignored.
+
+### Demo
+
+1. **Generate the demo LoRA adapters** (trains 3 tiny adapters against the
    same base model, a couple of minutes on the GPU):
    ```bash
    pip install -r scripts/requirements-train.txt   # torch, transformers, peft
    python scripts/make_demo_loras.py
    ```
    Or point `--out-dir`/register your own existing adapter under `./loras/<id>/`.
-3. **Run the demo**:
+2. **Run the demo**:
    ```bash
    pip install -r demo/requirements.txt
    BASE_MODEL_ID=qwen2.5-3b-instruct python demo/demo.py
@@ -99,8 +147,13 @@ docker compose logs -f vllm  # first start downloads the base model; wait for "U
    - (c) requesting a third, not-yet-loaded adapter triggers a cold-start load and succeeds
    - (d) loading that third adapter evicts the least-recently-used one (capacity is 2 by default)
 
+   > `demo/demo.py` predates key enforcement and sends a placeholder key. Give
+   > its OpenAI/Anthropic clients a real `x-bf-vk` (see `test.py` for the
+   > pattern), or temporarily set `enforce_auth_on_inference: false` while
+   > running it.
+
 Clients address models as `<bifrost-provider>/<model-id>`, e.g.
-`local-vllm/demo-pirate` or `local-vllm/qwen2.5-3b-instruct` for the base
+`vllm-openai-compatible/demo-pirate` or `vllm-openai-compatible/qwen3-14b` for the base
 model with no adapter.
 
 ## Model Manager admin API
@@ -113,6 +166,15 @@ model with no adapter.
 | `POST /admin/models/{id}/unload` (alias `/sleep`) | Unload now; drains in-flight requests first |
 | `DELETE /admin/models/{id}` | Unload (if needed) and forget the adapter entirely |
 | `GET /health` | Model Manager + vLLM reachability |
+
+These run on the internal network only -- port 9000 is **not** published to the
+host (see [Security](#security)). Call them from another compose service, or
+from the host via `docker compose exec`, e.g.:
+
+```bash
+docker compose exec model-manager \
+  python3 -c "import urllib.request,json; print(json.dumps(json.load(urllib.request.urlopen('http://localhost:9000/admin/models')),indent=2))"
+```
 
 `sleep`/`wake` are aliases of `unload`/`load` here, not separate states.
 Strategy B's "sleep" (CPU-offload a multi-GB engine, keep the process alive)
@@ -164,13 +226,19 @@ the right tool -- not built here since Strategy A doesn't need them.
   talks to it. This matters because `VLLM_ALLOW_RUNTIME_LORA_UPDATING=True`
   lets any caller with access to that port load an arbitrary local path as
   a LoRA adapter; it must never be internet- or even LAN-facing.
-- Model Manager's port (9000) is published in this Compose file for local
-  demo/admin convenience only. In any shared environment, remove that port
-  mapping (or put it behind a firewall/VPN) -- it has no auth of its own and
-  is a control-plane surface, not meant for end users.
-- Real client traffic only ever talks to Bifrost (8080), authenticated via
-  virtual keys (`x-bf-vk` header). Bifrost stores the (dummy, since vLLM has
-  no auth) upstream key, never exposed to clients.
+- Model Manager's port (9000) is **not published to the host either** -- it's
+  `expose`-only on the internal network (`http://model-manager:9000`), reached
+  only by Bifrost. It's a control-plane surface with no auth of its own, so it
+  stays off the host; for host-side admin use `docker compose exec model-manager ...`.
+- **Bifrost (8080) is the only public surface, and auth is enforced**
+  (`enforce_auth_on_inference: true`): inference requires a valid virtual key
+  (`x-bf-vk`); unkeyed requests are rejected. Bifrost reaches the Model Manager
+  over the Docker private network, which requires `allow_private_network: true`
+  on the provider's `network_config` (Bifrost blocks RFC-1918 IPs by default).
+- Bifrost stores the upstream provider key (which vLLM/Model Manager don't
+  actually validate); it's never exposed to clients. Keep the real virtual-key
+  and provider-key values in environment variables, not committed to
+  `bifrost/config.json`.
 
 ## Adding a new model
 
